@@ -1,0 +1,60 @@
+import chromadb
+from chromadb.utils import embedding_functions
+import ollama
+import textwrap
+
+# Paths
+PERSIST_DIR = "./chroma_db"
+
+# Embedding function (same as used during indexing)
+embedding_func = embedding_functions.SentenceTransformerEmbeddingFunction(model_name="all-MiniLM-L6-v2")
+
+# Connect to Chroma with embedding function
+client = chromadb.PersistentClient(path=PERSIST_DIR)
+collection = client.get_or_create_collection(
+    name="habits",
+    embedding_function=embedding_func
+)
+
+def ask_question(question):
+    # 1. Retrieve context
+    results = collection.query(
+        query_texts=[question],
+        n_results=3
+    )
+
+    docs = results["documents"][0]
+    context = "\n".join(docs)
+
+    # Pretty print context
+    print("\n🔍 Retrieved context:\n")
+    print(textwrap.fill(context, width=100))  
+
+    # 2. Send to TinyLlama (Ollama)
+    prompt = f"""Answer the following question using the context below.
+    
+Context:
+{context}
+
+Question: {question}
+
+Answer in clear, concise bullet points.
+"""
+
+    response = ollama.chat(
+        model="tinyllama",
+        messages=[{"role": "user", "content": prompt}]
+    )
+
+    # 3. Print nicely formatted answer
+    print("\n🤖 AI Answer:\n")
+    print(textwrap.fill(response['message']['content'], width=100))
+
+
+if __name__ == "__main__":
+    while True:
+        question = input("\nYour question (or 'exit'): ")
+        if question.lower() == "exit":
+            break
+        ask_question(question)
+

@@ -1,0 +1,27 @@
+import chromadb
+
+PERSIST_DIR = "./chroma_db"
+client = chromadb.PersistentClient(path=PERSIST_DIR)
+
+collection = client.get_or_create_collection("habits")
+
+def ask_question(question: str):
+    results = collection.query(
+        query_texts=[question],
+        n_results=2
+    )
+    if results and results["documents"]:
+        # Show the top 2 matches
+        print("\n🔍 Retrieved context:")
+        for i, doc in enumerate(results["documents"][0], 1):
+            print(f"{i}. {doc[:200]}...")  # show first 200 chars
+    else:
+        print("\n⚠️ No relevant info found in the database.")
+
+if __name__ == "__main__":
+    while True:
+        query = input("\nYour question (or 'exit'): ")
+        if query.lower() == "exit":
+            break
+        ask_question(query)
+
